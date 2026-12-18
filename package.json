@@ -1,0 +1,12 @@
+{
+  "name": "refrigerant-selector-lab",
+  "version": "1.0.0",
+  "description": "Interactive lab for choosing a refrigerant and tuning a vapour-compression cycle for a higher COP, with trade-offs.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx --yes serve ."
+  },
+  "engines": { "node": ">=18" }
+}

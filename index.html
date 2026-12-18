@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Refrigerant Selector Lab</title>
+<meta name="description" content="Interactive lab: choose a refrigerant with a safety, GWP and thermodynamic guideline, then tune the vapour-compression cycle for a higher COP and see the trade-offs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Refrigerant <span class="c">Selector</span> <span class="h">Lab</span></h1>
+      <p class="sub">Step 1: prescreen by site and policy, then choose a refrigerant that suits the duty. Step 2: tune the cycle to raise the COP – and see what each gain costs.</p>
+    </div>
+    <div class="tag">Peng–Robinson model · teaching tool</div>
+  </header>
+
+  <div class="section-h"><div class="badge">1</div><div><h2 class="big">Choose the refrigerant</h2></div></div>
+  <div class="top">
+    <section class="card" aria-labelledby="h-in">
+      <h2 id="h-in">Duty and prescreen</h2>
+      <div class="ctl">
+        <div class="field"><label for="preset">Example duty</label><select id="preset"></select></div>
+        <div class="seg" role="group" aria-label="Mode" id="mode"><button type="button" data-v="cool" aria-pressed="true">Refrigeration</button><button type="button" data-v="heat" aria-pressed="false">Heat pump</button></div>
+        <div class="field"><div class="row"><label for="tsrc" id="l-src">Process to cool</label><span class="val" id="v-src"></span></div><input type="range" id="tsrc" min="-40" max="100" step="1"></div>
+        <div class="field"><div class="row"><label for="tsnk" id="l-snk">Heat rejected to</label><span class="val" id="v-snk"></span></div><input type="range" id="tsnk" min="10" max="150" step="1"></div>
+        <div class="row small"><span id="te-read"></span><span id="tc-read"></span></div>
+        <div class="prebox">
+          <div class="h3">Prescreen – site and policy</div>
+          <div class="small" style="font-family:var(--f-body)">Safety class, ODP and GWP belong to the fluid, not the duty – screen them once for all refrigerants.</div>
+          <div class="field"><span class="lbl">Safety classes allowed on site</span><div class="chips" id="safe"></div></div>
+          <div class="field"><label for="gwpmax">GWP limit</label><select id="gwpmax"><option value="1e9">No limit</option><option value="2500">&lt; 2500 (EU ban on very high GWP)</option><option value="750">&lt; 750 (phase-down)</option><option value="150" selected>&lt; 150 (future-proof, EU F-gas)</option><option value="10">&lt; 10 (natural / HFO only)</option></select></div>
+          <div class="small" style="font-family:var(--f-body)">ODP must be 0 (Montreal Protocol) – always applied.</div>
+        </div>
+        <details><summary>Plant and CO₂ assumptions</summary>
+          <div class="two" style="margin-top:8px">
+            <div class="field"><label for="duty">Duty (kW)</label><input type="number" id="duty" min="1" step="10"></div>
+            <div class="field"><label for="hours">Hours per year</label><input type="number" id="hours" min="0" step="100"></div>
+            <div class="field"><label for="grid">Grid kg CO₂/kWh</label><input type="number" id="grid" min="0" step="0.01"></div>
+            <div class="field"><label for="price">Electricity THB/kWh</label><input type="number" id="price" min="0" step="0.1"></div>
+            <div class="field"><label for="motor">Motor + drive η</label><input type="number" id="motor" min="0.5" max="1" step="0.01"></div>
+            <div class="field"><label for="leak">Leak rate (%/yr)</label><input type="number" id="leak" min="0" step="1"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="h-gl">
+      <h2 id="h-gl">Selection guideline – most important first</h2>
+      <div class="selrow"><label class="lbl" for="refsel">Refrigerant</label><select id="refsel"></select></div>
+      <div class="steps" id="steps"></div>
+      <div class="verdict" id="verdict"></div>
+      <p class="small" style="margin:8px 0 0">Process checks use typical equipment: approaches 5 K / 8 K, superheat 5 K, subcooling 3 K, η<sub>is</sub> 0.70.</p>
+    </section>
+  </div>
+  <section class="card" aria-labelledby="h-tab">
+    <div class="row" style="flex-wrap:wrap"><h2 id="h-tab">Refrigerant comparison</h2><span class="small">Ranked by the guideline · click a header to sort</span></div>
+    <div class="tblwrap"><table id="tab"><thead><tr>
+      <th class="l" data-k="name">Refrigerant</th><th class="l" data-k="rank">Result</th><th class="l" data-k="safety">Safety</th><th data-k="gwp">GWP</th><th data-k="tcrit">T<sub>crit</sub> °C</th><th data-k="nbp">NBP °C</th><th data-k="pe">P<sub>evap</sub> bar</th><th data-k="pc">P<sub>cond</sub> bar</th><th data-k="tdis">T<sub>dis</sub> °C</th><th data-k="cop">COP</th><th data-k="vc">Vol. cap.<br>kJ/m³</th>
+    </tr></thead><tbody></tbody></table></div>
+    <div class="legend"><span>T<sub>crit</sub> = critical temperature</span><span>NBP = normal boiling point (1 atm)</span><span>Vol. cap.: higher = smaller compressor</span></div>
+  </section>
+  <details class="card"><summary>Safety class definitions (ASHRAE 34 / ISO 817)</summary>
+    <div class="safety" id="safety"></div>
+    <div class="defs">
+        <div><b>Toxicity (letter)</b><p><b style="display:inline">A</b> – lower toxicity: no toxicity identified at or below 400 ppm (occupational exposure limit ≥ 400 ppm).</p><p><b style="display:inline">B</b> – higher toxicity: evidence of toxicity below 400 ppm.</p></div>
+        <div><b>Flammability (number)</b><p><b style="display:inline">1</b> – no flame propagation in air.</p><p><b style="display:inline">2L</b> – lower flammability: burning velocity ≤ 10 cm/s; hard to ignite.</p><p><b style="display:inline">2</b> – flammable: LFL &gt; 0.10 kg/m³ and heat of combustion &lt; 19 MJ/kg.</p><p><b style="display:inline">3</b> – higher flammability: LFL ≤ 0.10 kg/m³ or heat of combustion ≥ 19 MJ/kg.</p></div>
+      </div>
+      <p class="small" style="margin-top:10px">LFL = lower flammability limit. Higher classes do not ban a refrigerant – they limit the charge and require ventilation, leak detection, machinery rooms or ATEX-rated equipment (ISO 5149 / EN 378).</p>
+    
+    
+  </details>
+
+  <div class="section-h" id="step2"><div class="badge">2</div><div><h2 class="big">Tune the cycle for a higher COP</h2></div></div>
+  <div class="top">
+    <section class="card" aria-labelledby="h-tune">
+      <div class="row"><h2 id="h-tune">Adjust</h2><button type="button" class="btn" id="reset2">Reset</button></div>
+      <div class="ctl">
+        <div class="grp">Operating conditions</div>
+        <div class="field"><div class="row"><label for="t2src" id="l2-src">Process temperature</label><span class="val" id="v2-src"></span></div><input type="range" id="t2src" min="-40" max="100" step="1"></div>
+        <div class="field"><div class="row"><label for="t2snk" id="l2-snk">Heat-rejection temperature</label><span class="val" id="v2-snk"></span></div><input type="range" id="t2snk" min="10" max="150" step="1"></div>
+        <div class="grp">Heat exchangers</div>
+        <div class="two">
+          <div class="field"><div class="row"><label for="dte">Evap. approach</label><span class="val" id="v-dte"></span></div><input type="range" id="dte" min="1" max="15" step="0.5"></div>
+          <div class="field"><div class="row"><label for="dtc">Cond. approach</label><span class="val" id="v-dtc"></span></div><input type="range" id="dtc" min="1" max="15" step="0.5"></div>
+          <div class="field"><div class="row"><label for="sh">Superheat</label><span class="val" id="v-sh"></span></div><input type="range" id="sh" min="0" max="20" step="1"></div>
+          <div class="field"><div class="row"><label for="sc">Subcooling</label><span class="val" id="v-sc"></span></div><input type="range" id="sc" min="0" max="15" step="1"></div>
+        </div>
+        <div class="grp">Compressor and piping</div>
+        <div class="two">
+          <div class="field"><div class="row"><label for="eta">Comp. η<sub>is</sub></label><span class="val" id="v-eta"></span></div><input type="range" id="eta" min="0.5" max="0.85" step="0.01"></div>
+          <div class="field"><div class="row"><label for="dps">Suction ΔP</label><span class="val" id="v-dps"></span></div><input type="range" id="dps" min="0" max="0.6" step="0.02"></div>
+        </div>
+        <div class="small"><span id="te2-read"></span> · <span id="tc2-read"></span></div>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="h-ph">
+      <div class="row" style="flex-wrap:wrap"><h2 id="h-ph">Cycle on the P–h diagram</h2><span class="small" id="selname"></span></div>
+      <div class="chart" id="chart" style="margin-top:8px"></div>
+      <div class="lg"><span><i style="background:var(--dome)"></i>Step 1 design (dashed)</span><span><i style="background:var(--cold)"></i>Evaporation</span><span><i style="background:var(--ink)"></i>Compression</span><span><i style="background:var(--hot)"></i>Condensation</span></div>
+      <div class="tiles3" id="tiles"></div>
+    </section>
+  </div>
+  <section class="card" aria-labelledby="h-tr">
+    <h2 id="h-tr">What each change buys – and what it costs</h2>
+    <div class="tblwrap"><table class="trade" id="trade"><thead><tr><th>Lever</th><th class="num">Step 1 → now</th><th class="num">COP effect alone</th><th>Benefit</th><th>Trade-off / cost</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-mis">
+    <div class="row"><h2 id="h-mis">Missions</h2><span class="small" id="score"></span></div>
+    <div class="mtabs" role="tablist" id="mtabs"></div>
+    <div class="missions" id="missions"></div>
+  </section>
+
+  <p class="note"><b>About the model.</b> Teaching tool, not a design package. Properties come from the Peng–Robinson equation of state with approximate ideal-gas heat capacities; COPs are typically within about 5–10% of real values. Heat-exchanger area is estimated as ∝ duty ÷ approach temperature; pipe size from ΔP ∝ 1/D⁵. R410A is treated as a single component; transcritical CO₂ cycles are not modeled. GWP: 100-year values used in regulations (IPCC AR4/AR5). Check final designs with property software and ISO 5149 / EN 378.</p>
+</div>
+
+<script src="js/model.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
